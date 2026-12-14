@@ -16,19 +16,76 @@ const PIXABAY_API_KEY = process.env.PIXABAY_API_KEY;
 const PROVIDER_ORDER = (process.env.STOCK_PROVIDER_ORDER || 'pexels,pixabay')
     .split(',').map(s => s.trim().toLowerCase()).filter(p => p === 'pexels' || p === 'pixabay');
 
+// Stock sites list every rendition of a clip, up to 4K. We render at 1080x1920, so take the
+// best one no bigger than 2K on its longest side; if a clip only exists in 4K, its smallest.
+// Keep in step with pickPexelsVideoFile in server.js.
+const MAX_SOURCE_DIM = 2200;
+function pickVideoFile(files) {
+    const byArea = [...files].sort((a, b) => ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0)));
+    const fits = byArea.find(f => Math.max(f.width || 0, f.height || 0) <= MAX_SOURCE_DIM);
+    return fits || byArea[byArea.length - 1];
+}
+
+// Some Pexels links serve a smaller rendition than their label says (a "1080x1920" link that
+// is really 720x1280). The listed size gives it away: the real file is far smaller. When that
+// happens step up to the next larger rendition, so the clip never ends up below 1080p needlessly.
+async function pickPexelsUrl(files) {
+    const area = f => (f.width || 0) * (f.height || 0);
+    const preferred = pickVideoFile(files);
+    const larger = files.filter(f => area(f) > area(preferred)).sort((a, b) => area(a) - area(b));
+    for (const f of [preferred, ...larger]) {
+        if (!f.size) return f.link;
+        try {
+            const head = await axios.head(f.link, { timeout: 15000 });
+            const actual = Number(head.headers['content-length']) || 0;
+            if (!actual || actual >= f.size * 0.7) return f.link;
+        } catch { break; }  // can't check: use the preferred one
+    }
+    return preferred.link;
+}
+
+const STALL_MS = 30000;      // no bytes at all for this long -> give up
+const HARD_CAP_MS = 300000;  // absolute ceiling on one download
+const PROGRESS_MS = 5000;    // how often a slow download reports in the log
+
 // Download a remote video to public/backgrounds/ and return the local filename.
 // `provider` becomes the filename prefix so cleanup can recognise auto-fetched backgrounds.
+// Rejects (and removes the partial file) if the transfer stalls, breaks or takes too long, so
+// fetchStockVideo can try the next provider and a truncated mp4 never reaches the renderer.
 async function downloadVideo(url, provider = 'pexels') {
     if (!fs.existsSync('./public/backgrounds')) fs.mkdirSync('./public/backgrounds', { recursive: true });
     const filename = `${provider}-${Date.now()}.mp4`;
     const dest = `./public/backgrounds/${filename}`;
-    const response = await axios.get(url, { responseType: 'stream', timeout: 30000 });
-    await new Promise((resolve, reject) => {
-        const writer = fs.createWriteStream(dest);
-        response.data.pipe(writer);
-        writer.on('finish', resolve);
-        writer.on('error', reject);
-    });
+    const response = await axios.get(url, { responseType: 'stream', timeout: STALL_MS });
+    const total = Number(response.headers['content-length']) || 0;
+    const mb = (bytes) => (bytes / 1e6).toFixed(1);
+    let received = 0, stall, hard, progress;
+    try {
+        await new Promise((resolve, reject) => {
+            const writer = fs.createWriteStream(dest);
+            const fail = (err) => { response.data.destroy(); writer.destroy(); reject(err); };
+            const armStall = () => {
+                clearTimeout(stall);
+                stall = setTimeout(() => fail(new Error(`download stalled (no data for ${STALL_MS / 1000}s)`)), STALL_MS);
+            };
+            hard = setTimeout(() => fail(new Error(`download too slow (over ${HARD_CAP_MS / 60000} min)`)), HARD_CAP_MS);
+            progress = setInterval(() => {
+                const pct = total ? ` / ${mb(total)} MB (${Math.floor(received / total * 100)}%)` : ' MB';
+                console.log(`   … ${mb(received)}${pct}`);
+            }, PROGRESS_MS);
+            response.data.on('error', fail);
+            writer.on('error', fail);
+            writer.on('finish', resolve);
+            response.data.pipe(writer);
+            response.data.on('data', (chunk) => { received += chunk.length; armStall(); });
+            armStall();
+        });
+    } catch (e) {
+        try { fs.unlinkSync(dest); } catch {}
+        throw e;
+    } finally {
+        clearTimeout(stall); clearTimeout(hard); clearInterval(progress);
+    }
     return filename;
 }
 
@@ -58,7 +115,7 @@ async function searchPexels(query) {
     const vids = res.data.videos || [];
     if (!vids.length) return null;
     const chosen = vids[vids.length > 1 ? 1 : 0];
-    return chosen.video_files.slice().sort((a, b) => b.width - a.width)[0].link;
+    return await pickPexelsUrl(chosen.video_files);
 }
 
 async function searchPixabay(query) {
@@ -70,9 +127,13 @@ async function searchPixabay(query) {
     const hits = res.data.hits || [];
     if (!hits.length) return null;
     const chosen = hits[hits.length > 1 ? 1 : 0];
-    const v = chosen.videos || {};
-    const best = v.large || v.medium || v.small || v.tiny;
-    return best ? best.url : null;
+    // A missing rendition is listed with an empty url, so drop those before choosing.
+    const files = Object.values(chosen.videos || {}).filter(v => v && v.url);
+    if (!files.length) return null;
+    // Pixabay clips are often landscape and get cropped to portrait, so take the smallest one
+    // that still covers a 1080x1920 frame; if none does, the largest there is.
+    files.sort((a, b) => a.width * a.height - b.width * b.height);
+    return (files.find(f => f.width >= 1080 && f.height >= 1920) || files[files.length - 1]).url;
 }
 
 // Try each provider in PROVIDER_ORDER; the first that returns a video wins. If one errors

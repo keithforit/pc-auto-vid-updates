@@ -1,8 +1,8 @@
 {
-  "version": "1.5.33",
-  "date": "2026-11-24",
-  "notes": "Fix: STOP PRODUCTION now always works — even if the render's browser crashes or the page loses its connection. Stop kills the stuck render, the button resets, and you can start again right away. Starting a new production also clears out any leftover stuck run.",
-  "notes_ja": "修正：レンダリング中のブラウザがクラッシュしたり接続が切れたりしても「制作停止」が必ず効くようになりました。止まったレンダリングを終了してボタンが元に戻り、すぐに再開できます。新しく制作を開始すると、残っていた停止できない処理も自動で片付けます。",
+  "version": "1.5.34",
+  "date": "2026-12-14",
+  "notes": "Faster background downloads when creating a video from a script: clips are now fetched at a sensible size instead of 4K, slow downloads show their progress in the log, and a download that stalls is dropped after 30 seconds so the other stock site can be tried.",
+  "notes_ja": "台本から動画を作成するときの背景ダウンロードを高速化：4Kではなく適切なサイズの動画を取得し、時間がかかる場合はログに進行状況を表示します。30秒間データが届かないダウンロードは中止し、もう一方の素材サイトを試します。",
   "files": [
     "index.html",
     "server.js",
