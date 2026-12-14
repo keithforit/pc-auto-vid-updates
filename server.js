@@ -580,6 +580,25 @@ function pickPexelsVideoFile(files) {
     return fits || byArea[byArea.length - 1];
 }
 
+// Some Pexels links serve a smaller rendition than their label says (a "1080x1920" link that
+// is really 720x1280). The listed size gives it away: the real file is far smaller. When that
+// happens step up to the next larger rendition, so the clip never ends up below 1080p needlessly.
+async function pickPexelsUrl(files) {
+    const axios = require('axios');
+    const area = f => (f.width || 0) * (f.height || 0);
+    const preferred = pickPexelsVideoFile(files);
+    const larger = files.filter(f => area(f) > area(preferred)).sort((a, b) => area(a) - area(b));
+    for (const f of [preferred, ...larger]) {
+        if (!f.size) return f.link;
+        try {
+            const head = await axios.head(f.link, { timeout: 15000 });
+            const actual = Number(head.headers['content-length']) || 0;
+            if (!actual || actual >= f.size * 0.7) return f.link;
+        } catch { break; }  // can't check: use the preferred one
+    }
+    return preferred.link;
+}
+
 // Download to ./public/backgrounds. The timeout is a STALL timeout: it is reset every time
 // bytes arrive, so a large-but-progressing download is never cut off. A separate absolute
 // cap stops a pathologically slow transfer from hanging the request forever. On any failure
@@ -652,7 +671,7 @@ app.post('/replace-video', async (req, res) => {
         if (!result.data.videos?.length) return res.status(404).json({ error: 'No videos found' });
         const idx = result.data.videos.length > 1 ? 1 : 0;
         const chosen = result.data.videos[idx];
-        const remoteUrl = pickPexelsVideoFile(chosen.video_files).link;
+        const remoteUrl = await pickPexelsUrl(chosen.video_files);
 
         const report = bgFetchReporter(index);
         const filename = await downloadVideo(remoteUrl, report);
@@ -690,7 +709,7 @@ app.post('/replace-video-by-url', async (req, res) => {
             if (!video || !video.video_files || !video.video_files.length) {
                 return res.status(404).json({ error: 'No video files found for this Pexels video.' });
             }
-            const remoteUrl = pickPexelsVideoFile(video.video_files).link;
+            const remoteUrl = await pickPexelsUrl(video.video_files);
             const report = bgFetchReporter(index);
             const filename = await downloadVideo(remoteUrl, report);
             report({ phase: 'probing' });

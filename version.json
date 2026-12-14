@@ -1,8 +1,8 @@
 {
-  "version": "1.5.34",
+  "version": "1.5.35",
   "date": "2026-12-14",
-  "notes": "Faster background downloads when creating a video from a script: clips are now fetched at a sensible size instead of 4K, slow downloads show their progress in the log, and a download that stalls is dropped after 30 seconds so the other stock site can be tried.",
-  "notes_ja": "台本から動画を作成するときの背景ダウンロードを高速化：4Kではなく適切なサイズの動画を取得し、時間がかかる場合はログに進行状況を表示します。30秒間データが届かないダウンロードは中止し、もう一方の素材サイトを試します。",
+  "notes": "Sharper replacement videos: some Pexels clips labelled 1080p were really 720p. Replacing a scene's video now detects this and fetches the next size up. Also includes faster background downloads from scripts, with progress in the log and automatic recovery from stalled downloads.",
+  "notes_ja": "差し替え動画の画質を改善：Pexelsの一部の動画は1080pと表示されていても実際は720pでした。シーンの動画を差し替えるときにこれを検出し、一つ上のサイズを取得します。台本からの背景ダウンロードの高速化、ログでの進行状況表示、停止したダウンロードからの自動復帰も含まれます。",
   "files": [
     "index.html",
     "server.js",
