@@ -1,8 +1,8 @@
 {
-  "version": "1.5.37",
+  "version": "1.5.38",
   "date": "2026-12-15",
-  "notes": "Glow text is now solid. The coloured outline was drawn on top of the letters, which left thin lines inside Japanese characters, most visible at large sizes. It now sits behind them, in both previews and finished videos. The coloured edge is slightly thinner as a result; raise the glow size if you want more colour.",
-  "notes_ja": "グロー文字の内側に線が出る問題を修正しました。色付きの輪郭が文字の上に描かれていたため、特に大きな日本語の文字の中に細い線が見えていました。プレビューと完成動画の両方で、輪郭を文字の後ろに描くようにしました。その分、色の縁は少し細くなります。色を強めたい場合はグローのサイズを上げてください。",
+  "notes": "Scripts that label the voiceover 'Spoken narration:', 'Spoken hook:' or 'Spoken CTA:' now work correctly. Previously the narration and visual idea lines, or the word 'Spoken', could appear on screen with the caption. Videos already made from such a script need to be generated again. Also includes the solid Glow text fix.",
+  "notes_ja": "台本のナレーションに「Spoken narration:」「Spoken hook:」「Spoken CTA:」というラベルを使っても、正しく読み込まれるようになりました。以前は、ナレーションや映像案の行、または「Spoken」という単語がテロップと一緒に画面に表示されることがありました。該当する台本で作成済みの動画は、もう一度生成してください。グロー文字の内側に線が出る問題の修正も含まれます。",
   "files": [
     "index.html",
     "server.js",

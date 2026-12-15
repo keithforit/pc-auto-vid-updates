@@ -26,7 +26,8 @@ async function parse() {
     //   "4. CTA"  / "CTA"
     //   "Scene #2" / "Scene 2" / "シーン2" / "場面2"
     //   "第N位"
-    const HEADER_RE = /(?=(?:\d+\.\s*)?(?:HOOK|フック|SCENES?|CTA)\b|Scene\s*#?\d+|シーン\s*#?\d+|場面\s*#?\d+|第\d+位)/i;
+    // "Spoken hook:" / "Spoken CTA:" are narration labels, not headers.
+    const HEADER_RE = /(?=(?:\d+\.\s*)?(?<!Spoken[ \t]+)(?:HOOK|フック|SCENES?|CTA)\b|Scene\s*#?\d+|シーン\s*#?\d+|場面\s*#?\d+|第\d+位)/i;
     const blocks = rawText.split(HEADER_RE);
 
     const segments = [];
@@ -41,16 +42,17 @@ async function parse() {
         // ── On-screen text ───────────────────────────────────────────────────
         // Use [\s\S]*? so multi-line on-screen text is captured in full,
         // stopping when the next known label (Narration/Spoken/Visual) appears.
+        // Labels may carry extra words: "Spoken narration:", "Visual / stock footage idea:".
         // Also accepts Japanese aliases: キャプション / テロップ / 画面テキスト
         const textMatch = trimmed.match(
-            /(?:On-screen text|キャプション|テロップ|画面テキスト)[:：]\s*([\s\S]*?)(?=\n[ \t]*(?:Narration|ナレーション|Spoken|Visual|視覚案)[ \t]*[:：]|\s*$)/i
+            /(?:On-screen text|キャプション|テロップ|画面テキスト)[:：]\s*([\s\S]*?)(?=\n[ \t]*(?:Narration|ナレーション|Spoken[^:：\n]*|Visual[^:：\n]*|視覚案|ビジュアルアイデア|映像素材[^:：\n]*)[ \t]*[:：]|\s*$)/i
         );
         if (!textMatch) continue; // block has no displayable text — skip
 
         // ── Narration / voiceover ────────────────────────────────────────────
         // Accepts: "Narration:", "ナレーション:", "Spoken narration:", "Spoken hook:", "Spoken CTA:", etc.
         const narrationMatch = trimmed.match(
-            /(?:Narration|ナレーション|Spoken\s+\S+?)[:：]\s*[「""]?([\s\S]*?)[」""]?\s*(?=\r?\n\s*(?:Visual|視覚案|On-screen|テロップ|キャプション|画面テキスト|ナレーション|Scene|シーン|場面|フック|HOOK|CTA|\d+\.|$)|$)/i
+            /(?:Narration|ナレーション|Spoken\s+\S+?)[:：]\s*[「""]?([\s\S]*?)[」""]?\s*(?=\r?\n\s*(?:Visual|視覚案|ビジュアルアイデア|映像素材|On-screen|テロップ|キャプション|画面テキスト|ナレーション|Scene|シーン|場面|フック|HOOK|CTA|\d+\.|$)|$)/i
         );
 
         segments.push({
