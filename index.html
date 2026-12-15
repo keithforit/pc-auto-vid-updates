@@ -4850,9 +4850,11 @@
     const preview = document.getElementById('glowPreview');
     preview.style.textShadow = buildGlowShadow(color, glowSize);
     preview.style.webkitTextStroke = `${Math.max(1, Math.round(glowSize * 0.2))}px ${color}`;
+    preview.style.paintOrder = 'stroke fill';
     const cardGlowEl = document.getElementById('styleGlowPreview');
     cardGlowEl.style.textShadow = buildGlowShadow(color, Math.max(6, Math.round(glowSize * 0.8)));
     cardGlowEl.style.webkitTextStroke = `${Math.max(1, Math.round(glowSize * 0.15))}px ${color}`;
+    cardGlowEl.style.paintOrder = 'stroke fill';
   }
 
   function onGlowColorChange(color) {
@@ -5263,7 +5265,7 @@
     const _sc = _tw / 96;
     if (style === 'glow') {
       const strokePx = (Math.max(0.4, Math.round((Number(glowSize) || 0) * 0.18 * 10) / 10) * _sc).toFixed(2);
-      inner += `color:${glowTextColor};text-shadow:${buildGlowShadow(glowColor, glowSize)};-webkit-text-stroke:${strokePx}px ${glowColor};padding:0 ${(2*_sc).toFixed(1)}px;`;
+      inner += `color:${glowTextColor};text-shadow:${buildGlowShadow(glowColor, glowSize)};-webkit-text-stroke:${strokePx}px ${glowColor};paint-order:stroke fill;padding:0 ${(2*_sc).toFixed(1)}px;`;
     } else if (style === 'block') {
       const strokeBorder = (Number(textStrokeSize) || 0) > 0 ? `border:${(Number(textStrokeSize)*_sc).toFixed(1)}px solid ${textStrokeColor};box-sizing:border-box;` : '';
       inner += `background:${blockColor};color:${textColor};padding:${(2*_sc).toFixed(1)}px ${(4*_sc).toFixed(1)}px;border-radius:${(blockBorderRadius*_sc).toFixed(1)}px;${strokeBorder}`;
@@ -5293,7 +5295,7 @@
     const _sc = _tw / 96;
     if (style === 'glow') {
       const strokePx = (Math.max(0.4, Math.round((Number(glowSize) || 0) * 0.18 * 10) / 10) * _sc).toFixed(2);
-      inner += `color:${glowTextColor};text-shadow:${buildGlowShadow(glowColor, glowSize)};-webkit-text-stroke:${strokePx}px ${glowColor};padding:0 ${(2*_sc).toFixed(1)}px;`;
+      inner += `color:${glowTextColor};text-shadow:${buildGlowShadow(glowColor, glowSize)};-webkit-text-stroke:${strokePx}px ${glowColor};paint-order:stroke fill;padding:0 ${(2*_sc).toFixed(1)}px;`;
     } else if (style === 'block') {
       const strokeBorder = (Number(textStrokeSize) || 0) > 0 ? `border:${(Number(textStrokeSize)*_sc).toFixed(1)}px solid ${textStrokeColor};box-sizing:border-box;` : '';
       inner += `background:${blockColor};color:${textColor};padding:${(2*_sc).toFixed(1)}px ${(4*_sc).toFixed(1)}px;border-radius:${(blockBorderRadius*_sc).toFixed(1)}px;${strokeBorder}`;

@@ -357,7 +357,9 @@ export const Caption: React.FC<CaptionProps> = ({
     if (textStyle === 'block') {
         textContentStyle = { textAlign: textAlign as any, padding: blockPad, borderRadius: `${blockBorderRadius}px`, backgroundColor: blockColor, color: textColor, fontSize: renderFontSize, fontWeight: '900', fontFamily, lineHeight: 1.3, ...blockBorderStyle, ...widthStyle };
     } else if (textStyle === 'glow') {
-        textContentStyle = { textAlign: textAlign as any, padding: '0 30px', color: glowTextColor, fontSize: renderFontSize, fontWeight: '900', fontFamily, lineHeight: 1.3, WebkitTextStroke: `${Math.max(1, Math.round(glowAmount * 0.2))}px ${glowColor}`, textShadow: glowShadow, ...widthStyle };
+        // Stroke goes behind the fill: Noto Sans JP glyphs are built from overlapping pieces, and a
+        // stroke on top would draw lines inside the characters.
+        textContentStyle = { textAlign: textAlign as any, padding: '0 30px', color: glowTextColor, fontSize: renderFontSize, fontWeight: '900', fontFamily, lineHeight: 1.3, WebkitTextStroke: `${Math.max(1, Math.round(glowAmount * 0.2))}px ${glowColor}`, paintOrder: 'stroke fill', textShadow: glowShadow, ...widthStyle };
     } else if (textStyle === 'shadow') {
         const sOff = Math.max(0, Number(shadowOffset) || 3);
         const sBlur = Math.max(0, Number(shadowBlur) || 6);

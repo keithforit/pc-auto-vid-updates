@@ -1,8 +1,8 @@
 {
-  "version": "1.5.36",
-  "date": "2026-12-14",
-  "notes": "Scene previews now keep your original text when the browser translates the page. Previously Chrome could translate the words drawn on a preview, making them overflow and look different from the finished video. Menus and buttons can still be translated.",
-  "notes_ja": "ブラウザの翻訳機能を使っても、シーンのプレビューには元のテキストがそのまま表示されるようになりました。以前はChromeがプレビュー上の文字まで翻訳し、はみ出して完成動画と違う見た目になることがありました。メニューやボタンは引き続き翻訳できます。",
+  "version": "1.5.37",
+  "date": "2026-12-15",
+  "notes": "Glow text is now solid. The coloured outline was drawn on top of the letters, which left thin lines inside Japanese characters, most visible at large sizes. It now sits behind them, in both previews and finished videos. The coloured edge is slightly thinner as a result; raise the glow size if you want more colour.",
+  "notes_ja": "グロー文字の内側に線が出る問題を修正しました。色付きの輪郭が文字の上に描かれていたため、特に大きな日本語の文字の中に細い線が見えていました。プレビューと完成動画の両方で、輪郭を文字の後ろに描くようにしました。その分、色の縁は少し細くなります。色を強めたい場合はグローのサイズを上げてください。",
   "files": [
     "index.html",
     "server.js",
